@@ -29,7 +29,7 @@
 
     if (heroImg && !reduceMotion) {
       const y = Math.min(scrollY, innerHeight);
-      heroImg.style.setProperty("--parallax", (y * 0.18).toFixed(1) + "px");
+      heroImg.style.setProperty("--parallax", (y * 0.14).toFixed(1) + "px");
     }
   }
   addEventListener("scroll", onScroll, { passive: true });
@@ -76,6 +76,74 @@
     sections.forEach((section) => spy.observe(section));
   }
 
+  /* --------------------------- contact sheet --------------------------- */
+  const MOSAIC = [
+    "01-audience",
+    "09-hands-on-workshop",
+    "03-email-invite",
+    "11-ryzen-gift",
+    "16-registration-desk",
+    "23-micro-world-demo",
+    "10-coding-demo",
+    "19-science-park-sky",
+    "28-agenda-poster",
+    "04-ai-portrait-group",
+    "20-science-park-lake",
+    "22-code-and-create",
+    "31-dragon-hostel-dorm",
+    "26-moduo-hk-scenes",
+    "24-robot-rl-demo",
+  ];
+
+  const mosaic = $("#mosaic");
+  if (mosaic) {
+    const byFile = new Map((window.PHOTOS || []).map((photo) => [photo.file, photo]));
+    const frag = document.createDocumentFragment();
+    MOSAIC.forEach((stem, index) => {
+      const photo = byFile.get(stem + ".jpg");
+      if (!photo) return;
+      const caption = photo[lang] || photo.en;
+      const fig = document.createElement("figure");
+      fig.className = "tile";
+      fig.style.setProperty("--i", index);
+
+      const img = document.createElement("img");
+      img.src = "assets/images/sheet/" + photo.file;
+      img.alt = caption;
+      img.loading = index < 4 ? "eager" : "lazy";
+      img.decoding = "async";
+      img.dataset.lightbox = "";
+      img.dataset.cap = caption;
+      img.dataset.full = "assets/images/full/" + photo.file;
+
+      const cap = document.createElement("figcaption");
+      const no = document.createElement("span");
+      no.className = "tile-no";
+      no.textContent = String(index + 1).padStart(2, "0");
+      cap.append(no, document.createTextNode(caption));
+
+      fig.append(img, cap);
+      frag.append(fig);
+    });
+    mosaic.append(frag);
+
+    if ("IntersectionObserver" in window) {
+      const tileIo = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("in");
+            tileIo.unobserve(entry.target);
+          });
+        },
+        { rootMargin: "0px 0px -5% 0px", threshold: 0.05 }
+      );
+      $$(".tile", mosaic).forEach((tile) => tileIo.observe(tile));
+    } else {
+      $$(".tile", mosaic).forEach((tile) => tile.classList.add("in"));
+    }
+  }
+
   /* ------------------------------ gallery ------------------------------ */
   const gallery = $("#gallery-grid");
   const photos = window.PHOTOS || [];
@@ -84,12 +152,15 @@
     photos.forEach((photo) => {
       const fig = document.createElement("figure");
       const img = document.createElement("img");
-      img.src = "assets/images/day/" + photo.file;
+      img.src = "assets/images/mid/" + photo.file;
       img.alt = photo[lang] || photo.en;
       img.loading = "lazy";
       img.decoding = "async";
       img.dataset.lightbox = "";
       img.dataset.cap = photo[lang] || photo.en;
+      img.dataset.full = "assets/images/full/" + photo.file;
+      img.srcset = `assets/images/mid/${photo.file} 900w, assets/images/full/${photo.file} 1600w`;
+      img.sizes = "(max-width: 620px) 46vw, 260px";
       const cap = document.createElement("figcaption");
       cap.textContent = photo[lang] || photo.en;
       fig.append(img, cap);
@@ -113,7 +184,7 @@
           img.dataset.cap ||
           (fig && fig.querySelector("figcaption") && fig.querySelector("figcaption").textContent) ||
           img.alt;
-        return { src: img.currentSrc || img.src, cap };
+        return { src: img.dataset.full || img.currentSrc || img.src, cap };
     });
   }
 
